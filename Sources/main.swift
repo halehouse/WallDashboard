@@ -39,7 +39,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         controller.start()
         updater.onFound = { [weak self] in self?.refreshUpdateItem() }
         if !args.contains("--no-update-check") {
-            updater.checkInBackground()
+            if args.contains("--install-update-now") {   // test helper: install whatever is newer, no questions
+                updater.checkInBackground { [weak self] r in self?.updater.install(r, quiet: true) }
+            } else {
+                updater.checkInBackground()
+            }
             updateTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in self?.updater.checkInBackground() }
         }
         if args.contains("--show") { controller.showDashboard(reason: "started with --show") }
@@ -164,7 +168,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func revealFiles() { NSWorkspace.shared.activateFileViewerSelecting([Paths.settings]) }
 
     private func refreshUpdateItem() {
-        if let r = updater.available { updateMenuItem.title = "Update Available: \(r.version)…" }
+        updateMenuItem.isEnabled = !updater.installing
+        if updater.installing { updateMenuItem.title = "Installing Update…" }
+        else if let r = updater.available { updateMenuItem.title = "Update Available: \(r.version)…" }
         else { updateMenuItem.title = "Check for Updates…" }
     }
 

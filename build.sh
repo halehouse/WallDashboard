@@ -6,6 +6,8 @@
 #   ./build.sh release "What's new"
 #                         dist, then publish it on GitHub as release v<VERSION> (needs gh; bump VERSION first).
 #                         Every installed copy sees it within a day under "Update Available" in the menu.
+#                         The zip is signed with ~/.walldashboard-release-key (tools/release-sign.swift);
+#                         the app only installs updates with a valid signature.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -87,9 +89,15 @@ if [[ "${1:-}" == release ]]; then
   if gh release view "v$VERSION" >/dev/null 2>&1; then
     echo "v$VERSION is already released. Change the number in the VERSION file first."; exit 1
   fi
+  [[ -f ~/.walldashboard-release-key ]] || { echo "No release signing key (~/.walldashboard-release-key). See tools/release-sign.swift."; exit 1; }
+  SIG="$(swift tools/release-sign.swift sign "dist/$NAME.zip")"
+  PUB="$(sed -n 's/.*static let publicKey = "\(.*\)".*/\1/p' Sources/Updater.swift)"
+  swift tools/release-sign.swift verify "dist/$NAME.zip" "$SIG" "$PUB" >/dev/null \
+    || { echo "The signing key doesn't match the public key in Updater.swift; installed copies would refuse this update."; exit 1; }
+  echo "$SIG" > "dist/$NAME.zip.sig"
   git add -A
   git diff --cached --quiet || git commit -q -m "Release $VERSION"
   git push -q
-  gh release create "v$VERSION" "dist/$NAME.zip#$NAME.zip" --title "Wall Dashboard $VERSION" --notes "$NOTES"
+  gh release create "v$VERSION" "dist/$NAME.zip#$NAME.zip" "dist/$NAME.zip.sig#$NAME.zip.sig" --title "Wall Dashboard $VERSION" --notes "$NOTES"
   echo "Released v$VERSION."
 fi

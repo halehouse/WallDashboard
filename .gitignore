@@ -10,3 +10,4 @@ feed.conf
 config.sh
 *.pem
 .env
+*release-key*

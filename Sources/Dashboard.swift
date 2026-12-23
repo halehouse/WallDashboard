@@ -49,7 +49,7 @@ private final class WeakMessageProxy: NSObject, WKScriptMessageHandler {
 }
 
 /// The full-screen dashboard windows (one per chosen display).
-final class Dashboard: NSObject, WKScriptMessageHandler {
+final class Dashboard: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     private struct Panel { let window: DashboardWindow; let web: WKWebView; let screen: NSScreen }
     private var panels: [Panel] = []
     private var monitors: [Any] = []
@@ -99,6 +99,7 @@ final class Dashboard: NSObject, WKScriptMessageHandler {
             let web = WKWebView(frame: NSRect(origin: .zero, size: screen.frame.size), configuration: config)
             web.autoresizingMask = [.width, .height]
             web.setValue(false, forKey: "drawsBackground")
+            web.navigationDelegate = self
             window.contentView = web
             web.load(URLRequest(url: URL(string: editing ? "wall://app/index.html?tv&edit" : "wall://app/index.html?tv")!))
             panels.append(Panel(window: window, web: web, screen: screen))
@@ -184,6 +185,13 @@ final class Dashboard: NSObject, WKScriptMessageHandler {
             ctx.duration = 0.6
             p.window.animator().alphaValue = 1
         }
+    }
+
+    /// The dashboard may only show the app's own page: never navigate to a web address.
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        let ok = action.request.url?.scheme == "wall" || action.request.url?.scheme == "about"
+        if !ok { wlog("blocked the dashboard from opening \(action.request.url?.host ?? "?")") }
+        decisionHandler(ok ? .allow : .cancel)
     }
 
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {

@@ -39,9 +39,8 @@ EVERYDAY USE
 
 UPDATING
 --------
-When the menu says "Update Available", click it, then Download. Quit Wall Dashboard,
-drag the new app into Applications and click Replace. Your settings and layout are kept.
-macOS may ask for "Open Anyway" again (step 3 above).
+When the menu says "Update Available", click it, then "Install and Relaunch".
+That's all: Wall Dashboard updates itself and your settings and layout are kept.
 
 
 IF SOMETHING'S WRONG
