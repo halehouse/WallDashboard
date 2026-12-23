@@ -87,7 +87,8 @@ if [[ "${1:-}" == release ]]; then
   if gh release view "v$VERSION" >/dev/null 2>&1; then
     echo "v$VERSION is already released. Change the number in the VERSION file first."; exit 1
   fi
-  git add -A && git commit -q -m "Release $VERSION" || true
+  git add -A
+  git diff --cached --quiet || git commit -q -m "Release $VERSION"
   git push -q
   gh release create "v$VERSION" "dist/$NAME.zip#$NAME.zip" --title "Wall Dashboard $VERSION" --notes "$NOTES"
   echo "Released v$VERSION."
