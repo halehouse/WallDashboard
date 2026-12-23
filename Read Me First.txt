@@ -1,0 +1,55 @@
+WALL DASHBOARD
+==============
+
+When nobody has touched your Mac for a while, Wall Dashboard fills the screen with a
+clock, the weather, your Google Calendar and a monthly view. Touch the mouse or keyboard
+and it goes away. Works on macOS 13 (Ventura) or newer, on any Mac.
+
+
+INSTALL (about 2 minutes)
+-------------------------
+1. Drag "Wall Dashboard" into your Applications folder.
+
+2. Double-click it. macOS will say it can't check the app for malware, because it
+   isn't from the App Store. Click "Done" (not "Move to Trash").
+
+3. Open System Settings > Privacy & Security. Scroll down to the message
+   "Wall Dashboard was blocked..." and click "Open Anyway". Enter your Mac password,
+   then click "Open Anyway" once more. You only have to do this once.
+
+4. The setup assistant opens and asks for:
+   - your town (for the weather)
+   - a background picture (your desktop picture, one you choose, or none)
+   - your Google Calendar (optional, about 3 minutes; the assistant walks you through it)
+
+
+EVERYDAY USE
+------------
+- Wall Dashboard lives in the menu bar at the top of the screen: look for the TV icon.
+- It starts by itself when you log in.
+- In the TV menu:
+    Show Dashboard Now    see it right away
+    Edit Layout...        move and resize the widgets, add Stocks, or pick a preset
+    Settings...           idle time, location, night dimming, background, calendar, stocks
+    Setup Assistant...    run the setup again
+    Check for Updates...  says "Update Available" when there's a new version
+- At night (11 PM to 6 AM by default) the dashboard dims to half brightness.
+- After 24 hours with nobody at the Mac, the screen turns off. Touch anything to wake it.
+
+
+UPDATING
+--------
+When the menu says "Update Available", click it, then Download. Quit Wall Dashboard,
+drag the new app into Applications and click Replace. Your settings and layout are kept.
+macOS may ask for "Open Anyway" again (step 3 above).
+
+
+IF SOMETHING'S WRONG
+--------------------
+- Calendar says "bad key": run Setup Assistant > Google Calendar again, copy the script
+  again, paste it over the old code in Google Apps Script, then
+  Deploy > Manage deployments > pencil icon > Version: New version > Deploy.
+- Background is plain when "Match my desktop picture" is on: moving (aerial)
+  wallpapers have no still picture. Choose a picture in Settings instead.
+- To remove it: TV icon > Quit Wall Dashboard, then drag the app from Applications
+  to the Trash. Its settings are in ~/Library/Application Support/WallDashboard.
