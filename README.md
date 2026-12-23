@@ -1,7 +1,7 @@
 # Wall Dashboard
 
 A Mac menu bar app that turns an idle Mac into a wall display: a big clock, the weather, your Google Calendar,
-a month view and (optionally) stocks, floating over your desktop picture. Touch the mouse or keyboard and it goes away.
+a month view and (optionally) stocks and Tesla battery levels, floating over your desktop picture. Touch the mouse or keyboard and it goes away.
 
 ![Wall Dashboard](docs/screenshot.png)
 
@@ -9,6 +9,7 @@ a month view and (optionally) stocks, floating over your desktop picture. Touch 
 - Drag and resize widgets in **Edit Layout…**, or pick a preset.
 - Night dimming, 12/24-hour clock, °F/°C.
 - Google Calendar through a small private Apps Script in your own Google account (the setup assistant walks you through it), plus any iCal links.
+- Tesla widget: battery %, charging and estimated range for each car, through your [Tessie](https://tessie.com) account (token kept only on your Mac).
 - Checks this page for new versions once a day.
 
 **Install:** download `Wall.Dashboard.zip` from [Releases](https://github.com/halehouse/WallDashboard/releases/latest),
@@ -35,5 +36,5 @@ Test flags (run the binary directly; also `--assistant-step N` and `--snapshot-u
 
 Sources: `main.swift` (menu, migration prompt), `Controller.swift` (idle, keep-awake, display off),
 `Dashboard.swift` (full-screen WKWebView windows, wall:// scheme), `DataStore.swift` (weather + calendars, cache),
-`Updater.swift` (GitHub release check), `Wallpaper.swift`, `Migration.swift`, `SettingsView.swift`, `SetupAssistant.swift`, `Stocks.swift`, `Settings.swift`.
+`Updater.swift` (GitHub release check), `Tesla.swift` (Tessie), `Wallpaper.swift`, `Migration.swift`, `SettingsView.swift`, `SetupAssistant.swift`, `Stocks.swift`, `Settings.swift`.
 Page: `web/index.html` (widgets in the `TYPES` table), presets: `web/layouts.js`, Apps Script template: `Resources/google-apps-script.js`.

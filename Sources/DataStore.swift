@@ -11,6 +11,8 @@ struct DataCache: Codable {
     var icsAt: Double?
     var stocks: [String: StockQuote] = [:]
     var stocksAt: Double?
+    var cars: [CarState] = []
+    var carsAt: Double?
 
     init() {}
     /// Tolerant: fields added in later versions may be missing from an older cache.json.
@@ -25,6 +27,8 @@ struct DataCache: Codable {
         icsAt = try? c.decodeIfPresent(Double.self, forKey: .icsAt)
         stocks = ((try? c.decodeIfPresent([String: StockQuote].self, forKey: .stocks)) ?? nil) ?? [:]
         stocksAt = try? c.decodeIfPresent(Double.self, forKey: .stocksAt)
+        cars = ((try? c.decodeIfPresent([CarState].self, forKey: .cars)) ?? nil) ?? []
+        carsAt = try? c.decodeIfPresent(Double.self, forKey: .carsAt)
     }
 }
 
@@ -36,6 +40,9 @@ final class DataStore {
     /// Symbols Yahoo didn't know, from the last stocks refresh.
     private(set) var unknownSymbols: [String] = []
     private(set) var stocksError: String?
+    private var carsBusy = false
+    /// Why the last Tessie check failed, if it did.
+    private(set) var carsError: String?
 
     init() {
         if let d = try? Data(contentsOf: Paths.cache), let c = try? JSONDecoder().decode(DataCache.self, from: d) {
@@ -203,6 +210,30 @@ final class DataStore {
         }
     }
 
+    func refreshCars(done: @escaping () -> Void) {
+        let token = Tessie.token
+        guard !carsBusy else { return }
+        guard !token.isEmpty else { carsError = nil; done(); return }
+        carsBusy = true
+        Task {
+            let r = await Tessie.fetch(token: token)
+            await MainActor.run {
+                switch r {
+                case .success(let cars):
+                    self.cache.cars = cars; self.cache.carsAt = Date().timeIntervalSince1970; self.carsError = nil
+                case .failure(.badToken):
+                    self.carsError = "Tessie didn't accept the access token"
+                case .failure(.failed(let why)):
+                    self.carsError = why
+                }
+                if let e = self.carsError { wlog("Tesla: \(e); keeping the last values") }
+                self.carsBusy = false
+                self.saveCache()
+                done()
+            }
+        }
+    }
+
     /// The object handed to the page's wallSetData().
     func payload(_ s: AppSettings, wallpaper: String?) -> [String: Any] {
         let night = s.nightDimming && s.nightStart != s.nightEnd
@@ -225,6 +256,17 @@ final class DataStore {
                 return ["s": sym, "name": q.name, "price": q.price, "prev": q.previousClose, "cur": q.currency ?? "",
                         "open": q.isOpen(at: now), "spark": q.spark]
             },
+        ] as [String: Any]
+        let hasToken = !Tessie.token.isEmpty
+        d["CARS"] = [
+            "at": cache.carsAt ?? NSNull(),
+            "noToken": !hasToken,
+            "error": carsError ?? NSNull(),
+            "cars": hasToken ? cache.cars.map { c -> [String: Any] in
+                ["name": c.name, "level": c.level, "unit": c.unit, "charging": c.charging,
+                 "range": (s.teslaRange == "rated" ? c.range : s.teslaRange == "estimated" ? c.estRange : nil) ?? NSNull(),
+                 "mins": c.minutesToFull, "limit": c.limit, "at": c.at]
+            } : [],
         ] as [String: Any]
         if let w = cache.weather, cache.weatherKey == Self.weatherKey(s),
            let o = try? JSONSerialization.jsonObject(with: w) {

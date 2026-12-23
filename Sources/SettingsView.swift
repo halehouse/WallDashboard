@@ -30,6 +30,11 @@ final class SettingsModel: ObservableObject {
     var setUpCalendar: (() -> Void)?
     @Published var symbolsText = ""
     @Published var stocksNote = ""
+    @Published var teslaToken = ""
+    @Published var teslaNote = ""
+    @Published var teslaOK = false
+    @Published var teslaTesting = false
+    var refreshCars: (() -> Void)?
     weak var data: DataStore?
 
     func saveSymbols() {
@@ -51,6 +56,57 @@ final class SettingsModel: ObservableObject {
         stocksNote = parts.joined(separator: " ")
     }
 
+    func testTesla() {
+        let token = teslaToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !token.isEmpty else { return }
+        teslaTesting = true
+        teslaNote = "Asking Tessie…"
+        Task {
+            let r = await Tessie.fetch(token: token)
+            await MainActor.run {
+                self.teslaTesting = false
+                switch r {
+                case .success(let cars) where cars.isEmpty:
+                    self.teslaOK = false
+                    self.teslaNote = "The token works, but Tessie has no active cars on this account."
+                case .success(let cars):
+                    Tessie.token = token
+                    self.teslaOK = true
+                    self.teslaNote = "Saved. Found " + cars.map { "\($0.name) (\(Int($0.level))%)" }.joined(separator: " and ") + "."
+                        + (self.store.s.usesCars ? "" : " Add the Tesla widget with Edit Layout > + Add widget.")
+                    self.refreshCars?()
+                case .failure(.badToken):
+                    self.teslaOK = false
+                    self.teslaNote = "Tessie didn't accept that token. Copy it again from Tessie and paste the whole thing."
+                case .failure(.failed(let why)):
+                    self.teslaOK = false
+                    self.teslaNote = "Couldn't reach Tessie: \(why)."
+                }
+            }
+        }
+    }
+
+    func removeTesla() {
+        Tessie.token = ""
+        teslaToken = ""
+        teslaOK = false
+        teslaNote = "Removed."
+        refreshCars?()
+    }
+
+    func updateTeslaNote() {
+        guard let data, !Tessie.token.isEmpty, !teslaTesting else { return }
+        if let e = data.carsError { teslaOK = false; teslaNote = e + "."; return }
+        teslaOK = true
+        var parts: [String] = []
+        if let at = data.cache.carsAt {
+            parts.append("Updated \(DateFormatter.localizedString(from: Date(timeIntervalSince1970: at), dateStyle: .none, timeStyle: .short)): "
+                + data.cache.cars.map { "\($0.name) \(Int($0.level))%" }.joined(separator: ", ") + ".")
+        }
+        if !store.s.usesCars { parts.append("Add the Tesla widget with Edit Layout > + Add widget.") }
+        teslaNote = parts.joined(separator: " ")
+    }
+
     init(store: SettingsStore) {
         self.store = store
         reload()
@@ -62,6 +118,8 @@ final class SettingsModel: ObservableObject {
         icalText = store.s.icalURLs.joined(separator: "\n")
         symbolsText = store.s.stockSymbols.joined(separator: ", ")
         updateStocksNote()
+        teslaToken = Tessie.token
+        updateTeslaNote()
         updateLogin()
         updateWallpaper()
     }
@@ -310,6 +368,28 @@ struct SettingsView: View {
                 Text("Stocks")
             } footer: {
                 Text("Prices from Yahoo Finance, may be delayed. Use Yahoo's symbols: ^GSPC (S&P 500), ^DJI (Dow), ^IXIC (Nasdaq), BTC-USD, VTI…")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+
+            Section {
+                HStack {
+                    SecureField("Tessie access token", text: $model.teslaToken).onSubmit { model.testTesla() }
+                    Button("Test and Save") { model.testTesla() }.disabled(model.teslaTesting || model.teslaToken.isEmpty)
+                    if !Tessie.token.isEmpty { Button("Remove") { model.removeTesla() } }
+                }
+                Picker("Show range", selection: $store.s.teslaRange) {
+                    Text("Don't show").tag("hide")
+                    Text("Estimated (recent driving)").tag("estimated")
+                    Text("Rated (EPA)").tag("rated")
+                }
+                if !model.teslaNote.isEmpty {
+                    Text(model.teslaNote).font(.callout).foregroundStyle(model.teslaOK ? Color.secondary : Color.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } header: {
+                Text("Tesla")
+            } footer: {
+                Text("Battery levels come from your Tessie account (tessie.com). Get an access token on the Tessie website under Settings > API, then paste it here. Checked every 5 minutes; this doesn't wake the cars.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
 

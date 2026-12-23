@@ -29,7 +29,7 @@ EVERYDAY USE
 - It starts by itself when you log in.
 - In the TV menu:
     Show Dashboard Now    see it right away
-    Edit Layout...        move and resize the widgets, add Stocks, or pick a preset
+    Edit Layout...        move and resize the widgets, add Stocks or Tesla, or pick a preset
     Settings...           idle time, location, night dimming, background, calendar, stocks
     Setup Assistant...    run the setup again
     Check for Updates...  says "Update Available" when there's a new version

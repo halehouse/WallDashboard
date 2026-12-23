@@ -114,6 +114,8 @@ struct AppSettings: Codable, Equatable {
     var stockSymbols: [String] = ["^GSPC", "^DJI", "^IXIC", "AAPL"]
     var stocksShowPercent = true         // change pill: percent (true) or points
 
+    var teslaRange = "estimated"            // range on the Tesla widget: hide, estimated (recent driving), rated (EPA)
+    var usesCars: Bool { (layout ?? []).contains { $0.type == "cars" } }
     var usesStocks: Bool { (layout ?? []).contains { $0.type == "stocks" } && !stockSymbols.isEmpty }
 
     var hasCalendar: Bool { !googleFeedURL.isEmpty || !icalURLs.isEmpty }

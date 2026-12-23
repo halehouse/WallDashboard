@@ -19,7 +19,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         buildMenu()
         store.onChange = { [weak self] old, new in self?.controller.settingsChanged(from: old, to: new) }
         settingsModel.data = controller.data
-        controller.onStatusChange = { [weak self] in self?.settingsModel.updateWallpaper(); self?.settingsModel.updateStocksNote() }
+        settingsModel.refreshCars = { [weak self] in self?.controller.refreshCars() }
+        controller.onStatusChange = { [weak self] in self?.settingsModel.updateWallpaper(); self?.settingsModel.updateStocksNote(); self?.settingsModel.updateTeslaNote() }
         settingsModel.setUpCalendar = { [weak self] in self?.openAssistant(at: .calendar) }
         settingsModel.editLayout = { [weak self] in
             self?.settingsWindow?.orderOut(nil)
@@ -155,7 +156,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     @objc private func pretendIdle() { controller.pretendIdle(pastTurnOff: false) }
     @objc private func pretendOff() { controller.pretendIdle(pastTurnOff: true) }
-    @objc private func refreshNow() { controller.refresh(); if store.s.usesStocks { controller.refreshStocks() } }
+    @objc private func refreshNow() {
+        controller.refresh()
+        if store.s.usesStocks { controller.refreshStocks() }
+        if store.s.usesCars { controller.refreshCars() }
+    }
     @objc private func revealFiles() { NSWorkspace.shared.activateFileViewerSelecting([Paths.settings]) }
 
     private func refreshUpdateItem() {

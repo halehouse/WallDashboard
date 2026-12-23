@@ -16,6 +16,7 @@ final class Controller {
     private var displayOff = false
     private var lastRefresh = Date.distantPast
     private var lastStocks = Date.distantPast
+    private var lastCars = Date.distantPast
     /// Debug: added to the real idle time ("Pretend idle"). Cleared on any input.
     private var fakeIdle: Double = 0
 
@@ -91,6 +92,7 @@ final class Controller {
         if s.usesStocks && Date().timeIntervalSince(lastStocks) >= (data.anyMarketOpen(s) || data.cache.stocks.isEmpty ? 300 : 3600) {
             refreshStocks()
         }
+        if s.usesCars && Date().timeIntervalSince(lastCars) >= 300 { refreshCars() }
 
         if idle < off {
             setAwake(true)
@@ -178,6 +180,14 @@ final class Controller {
         }
     }
 
+    func refreshCars() {
+        lastCars = Date()
+        data.refreshCars { [weak self] in
+            self?.dashboard.push()
+            self?.onStatusChange?()
+        }
+    }
+
     /// Re-apply settings to the open dashboard (and fetch again when location or units changed).
     func settingsChanged(from old: AppSettings, to new: AppSettings) {
         if old.latitude != new.latitude || old.longitude != new.longitude || old.fahrenheit != new.fahrenheit
@@ -185,6 +195,7 @@ final class Controller {
             refresh()
         }
         if new.usesStocks && (old.stockSymbols != new.stockSymbols || !old.usesStocks) { refreshStocks() }
+        if new.usesCars && !old.usesCars { refreshCars() }
         if dashboard.isShown && old.display != new.display { dashboard.show(on: chosenScreens()) }
         dashboard.push()
         onStatusChange?()
