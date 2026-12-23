@@ -12,6 +12,7 @@ struct CarState: Codable, Equatable {
     var minutesToFull: Int
     var limit: Int             // charge limit %
     var at: Double             // when the car reported it (seconds since 1970)
+    var state: String?         // online, asleep, offline
 }
 
 /// Reads battery levels from Tessie (tessie.com). Tessie returns its last copy of each car's state,
@@ -67,7 +68,7 @@ enum Tessie {
                         range: conv(miles), estRange: estMiles.map(conv), unit: km ? "km" : "mi",
                         charging: c["charging_state"] as? String ?? "",
                         minutesToFull: Int(num(c["minutes_to_full_charge"]) ?? 0),
-                        limit: Int(num(c["charge_limit_soc"]) ?? 0), at: at)
+                        limit: Int(num(c["charge_limit_soc"]) ?? 0), at: at, state: s["state"] as? String)
     }
 
     private static func num(_ x: Any?) -> Double? {

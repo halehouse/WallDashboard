@@ -265,7 +265,7 @@ final class DataStore {
             "cars": hasToken ? cache.cars.map { c -> [String: Any] in
                 ["name": c.name, "level": c.level, "unit": c.unit, "charging": c.charging,
                  "range": (s.teslaRange == "rated" ? c.range : s.teslaRange == "estimated" ? c.estRange : nil) ?? NSNull(),
-                 "mins": c.minutesToFull, "limit": c.limit, "at": c.at]
+                 "mins": c.minutesToFull, "limit": c.limit, "at": c.at, "state": c.state ?? ""]
             } : [],
         ] as [String: Any]
         if let w = cache.weather, cache.weatherKey == Self.weatherKey(s),

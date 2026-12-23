@@ -66,7 +66,7 @@ if (!LIVE) window.STOCKS = {at: Date.now() / 1000, pct: true, quotes: [
 
 if (!LIVE) window.CARS = {at: Date.now() / 1000, cars: [
   {name: 'Model Y', level: 78, range: 241, unit: 'mi', charging: 'Charging', mins: 95, limit: 90, at: Date.now() / 1000 - 120},
-  {name: 'Model 3', level: 42, range: 128, unit: 'mi', charging: 'Disconnected', mins: 0, limit: 80, at: Date.now() / 1000 - 3 * 3600}]};
+  {name: 'Model 3', level: 42, range: 128, unit: 'mi', charging: 'Disconnected', mins: 0, limit: 80, at: Date.now() / 1000 - 3 * 3600, state: 'asleep'}]};
 
 /* ---------- data state ---------- */
 let events = LIVE ? null : SAMPLE_EVENTS;   // null = calendar not loaded yet
@@ -125,7 +125,9 @@ const TYPES = {
   },
 
   weather: {
-    name: 'Weather', blurb: 'Now and the next 5 days', maxK: 1.6, min: [10, 5], size: [24, 13], modes: [['full', 818, 385], ['compact', 818, 215]], cls: 'wx',
+    name: 'Weather', blurb: 'Now and the next 5 days', maxK: 1.6, min: [10, 5], size: [24, 13], modes: [['full', 818, 385], ['wide', 1400, 215], ['tall', 460, 560], ['compact', 818, 215]], cls: 'wx',
+    // keep the forecast unless it would get too small to read from across the room
+    pref: 0.72, minK: {full: 0.8, wide: 0.8, tall: 0.8},
     html: '<div class="now"><div class="g0"></div><div class="temp num"></div><div><div class="cond"></div><div class="hl"></div></div></div><div class="days"></div>',
     render(el, now){
       if (!wx){ q(el, '.temp').textContent = '–'; q(el, '.cond').textContent = 'Waiting for weather'; q(el, '.hl').textContent = ''; q(el, '.days').innerHTML = ''; q(el, '.g0').innerHTML = ''; return; }
@@ -206,14 +208,14 @@ const TYPES = {
 
   cars: {
     name: 'Tesla', blurb: 'Battery and charging, from Tessie', maxK: 1.5, min: [9, 6], size: [24, 13],
-    modes: [['side', 818, 385], ['rows', 459, 451]], cls: 'cars',
+    modes: [['side', 818, 385], ['rows', 459, 451], ['mini', 460, 230]], cls: 'cars',
     html: '<div class="cl"></div>',
     render(el, now, inst){
       const C = window.CARS || {}, list = C.cars || [];
       const empty = t => { q(el, '.cl').innerHTML = `<div class="empty">${t}</div>`; };
       if (C.noToken) return empty('Connect Tessie in Settings (menu bar > Settings > Tesla)');
       if (!list.length) return empty(C.error ? esc(C.error) : 'Waiting for Tessie');
-      const fit = inst.mode === 'rows' ? clamp(Math.floor((inst.h_px / inst.k - 96 + 34) / 150), 1, 6) : 3;
+      const fit = inst.mode === 'mini' ? clamp(Math.floor((inst.h_px / inst.k - 96 + 16) / 72), 1, 6) : inst.mode === 'rows' ? clamp(Math.floor((inst.h_px / inst.k - 96 + 34) / 150), 1, 6) : 3;
       el.style.setProperty('--n', Math.min(list.length, fit));
       q(el, '.cl').innerHTML = list.slice(0, fit).map(c => carCard(c, now)).join('');
     }
@@ -228,7 +230,9 @@ function carCard(c, now){
   if (charging) parts.push(c.mins > 0 ? `${parts.length ? 'full' : 'Full'} by ${fmtT(new Date(+now + c.mins * 6e4))}` : 'Charging');
   else if (c.charging === 'Complete') parts.push('Done charging');
   else if (c.charging && c.charging !== 'Disconnected') parts.push('Plugged in');
-  const age = c.at ? (now - c.at * 1000) / 6e4 : 0;
+  const asleep = /^asleep$/i.test(c.state || '');
+  if (asleep && !charging) parts.push('Asleep');
+  const age = c.at && !asleep ? (now - c.at * 1000) / 6e4 : 0;
   const ago = age > 30 ? `<span class="ago">${parts.length ? '· ' : ''}${age < 90 ? Math.round(age) + ' min' : age < 36 * 60 ? Math.round(age / 60) + ' h' : Math.round(age / 1440) + ' days'} ago</span>` : '';
   const cls = (lvl < 20 ? 'crit' : lvl < 40 ? 'low' : '') + (charging ? ' charging' : '');
   return `<div class="car"><div class="cn">${esc(c.name)}</div><div class="cp num">${lvl}<small>%</small></div>
@@ -334,7 +338,9 @@ function place(inst){
   // text never grows past maxK: extra room goes to more content (e.g. more event rows) instead
   const ks = T.modes.map(([id, w, h]) => [id, Math.min(r.width / w, r.height / h, T.maxK || 3)]);
   const best = Math.max(...ks.map(k => k[1]));
-  const [mode, k0] = ks.find(k => k[1] >= best * 0.8);
+  // first (richest) mode that's nearly as big as the biggest and, if the type says so, still readable
+  const minK = T.minK || {};
+  const [mode, k0] = ks.find(([id, k]) => k >= best * (T.pref || 0.8) && k >= (minK[id] || 0)) || ks.find(k => k[1] === best);
   const k = clamp(k0, 0.4, 3);
   Object.assign(inst, {mode, k, h_px: r.height});
   const p = inst.el.firstElementChild;
