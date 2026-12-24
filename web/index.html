@@ -152,19 +152,28 @@ body.tv .note,body.editing .note{display:none}
 .cars.m-rows .cp{font-size:60px;margin:0 0 10px;grid-column:2;grid-row:1}
 .cars.m-rows .cn{font-size:30px;color:var(--ink);grid-row:1}
 .cars.m-rows .bar,.cars.m-rows .cs{grid-column:1 / 3}
-.cars.m-mini .cl{grid-template-columns:minmax(0,1fr);gap:16px}
+.cars.m-mini{padding-block:22px}
+.cars.m-mini .cl{grid-template-columns:minmax(0,1fr);gap:12px}
 .cars.m-mini .car{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:16px}
 .cars.m-mini .cn{font-size:26px;color:var(--ink);grid-row:1}
 .cars.m-mini .cp{font-size:40px;margin:0 0 6px;grid-column:2;grid-row:1}
 .cars.m-mini .bar{grid-column:1 / 3;height:10px}
-.cars.m-mini .cs{display:none}
+.cars.m-mini .cs{grid-column:1 / 3;min-height:0;font-size:19px;margin-top:6px;gap:6px}
+.cars.m-mini .cp .bolt svg{width:17px;height:22px}
 .bar{position:relative;height:16px;border-radius:99px;background:rgba(255,255,255,.12)}
 .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--up)}
 .bar i.low{background:#ffb347}.bar i.crit{background:var(--down)}
-.bar i.charging{box-shadow:0 0 18px rgba(48,209,88,.55)}
+.bar i.charging{box-shadow:0 0 18px rgba(48,209,88,.55);overflow:hidden}
+.bar i.charging::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,transparent 0,rgba(255,255,255,.55) 50%,transparent 100%) no-repeat;background-size:40% 100%;animation:flow 2.4s linear infinite}
+@keyframes flow{from{background-position:-70% 0}to{background-position:170% 0}}
+.cp .bolt{display:inline-flex;margin-right:.12em;vertical-align:.08em}
+.cp .bolt svg{width:.36em;height:.46em}
+.cs .on{color:var(--up);font-weight:600}
 .bar b{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;border-radius:2px;background:rgba(255,255,255,.55)}
 .cs{min-height:31px;font-size:24px;color:var(--soft);margin-top:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px}
 .cs svg{width:20px;height:24px;flex:none}
+.cs span{overflow:hidden;text-overflow:ellipsis}
+.cs .ago{flex:none}
 .cs .ago{color:var(--mute)}
 
 /* Edit mode */
@@ -206,7 +215,7 @@ body.editing #bar{display:flex}
 #gallery button:hover{background:rgba(255,255,255,.14)}
 #gallery button small{display:block;font-size:15px;font-weight:500;color:var(--soft);margin-top:6px}
 
-@media (prefers-reduced-motion:reduce){.colon{animation:none}#stage{transition:none}body.editing .slot{animation:none}}
+@media (prefers-reduced-motion:reduce){.colon{animation:none}#stage{transition:none}body.editing .slot{animation:none}.bar i.charging::after{animation:none;display:none}}
 </style>
 </head>
 <body>

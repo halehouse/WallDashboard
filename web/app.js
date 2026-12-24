@@ -215,7 +215,7 @@ const TYPES = {
       const empty = t => { q(el, '.cl').innerHTML = `<div class="empty">${t}</div>`; };
       if (C.noToken) return empty('Connect Tessie in Settings (menu bar > Settings > Tesla)');
       if (!list.length) return empty(C.error ? esc(C.error) : 'Waiting for Tessie');
-      const fit = inst.mode === 'mini' ? clamp(Math.floor((inst.h_px / inst.k - 96 + 16) / 72), 1, 6) : inst.mode === 'rows' ? clamp(Math.floor((inst.h_px / inst.k - 96 + 34) / 150), 1, 6) : 3;
+      const fit = inst.mode === 'mini' ? clamp(Math.floor((inst.h_px / inst.k - 44 + 12) / 98), 1, 6) : inst.mode === 'rows' ? clamp(Math.floor((inst.h_px / inst.k - 96 + 34) / 150), 1, 6) : 3;
       el.style.setProperty('--n', Math.min(list.length, fit));
       q(el, '.cl').innerHTML = list.slice(0, fit).map(c => carCard(c, now)).join('');
     }
@@ -227,17 +227,20 @@ function carCard(c, now){
   const lvl = clamp(Math.round(c.level), 0, 100);
   const charging = c.charging === 'Charging' || c.charging === 'Starting';
   const parts = c.range != null ? [`${Math.round(c.range).toLocaleString()} ${c.unit || 'mi'}`] : [];
-  if (charging) parts.push(c.mins > 0 ? `${parts.length ? 'full' : 'Full'} by ${fmtT(new Date(+now + c.mins * 6e4))}` : 'Charging');
+  let st = '';   // charge status, shown in green while charging
+  if (charging) st = c.mins > 0 ? `Full by ${fmtT(new Date(+now + c.mins * 6e4))}` : 'Charging';
   else if (c.charging === 'Complete') parts.push('Done charging');
   else if (c.charging && c.charging !== 'Disconnected') parts.push('Plugged in');
   const asleep = /^asleep$/i.test(c.state || '');
   if (asleep && !charging) parts.push('Asleep');
-  const age = c.at && !asleep ? (now - c.at * 1000) / 6e4 : 0;
+  const age = c.at && !asleep && !charging ? (now - c.at * 1000) / 6e4 : 0;
   const ago = age > 30 ? `<span class="ago">${parts.length ? '· ' : ''}${age < 90 ? Math.round(age) + ' min' : age < 36 * 60 ? Math.round(age / 60) + ' h' : Math.round(age / 1440) + ' days'} ago</span>` : '';
+  const text = st ? `<span><b class="on">${esc(st)}</b>${parts.length ? ' · ' + esc(parts.join(' · ')) : ''}</span>`
+    : parts.length ? `<span>${esc(parts.join(' · '))}</span>` : '';
   const cls = (lvl < 20 ? 'crit' : lvl < 40 ? 'low' : '') + (charging ? ' charging' : '');
-  return `<div class="car"><div class="cn">${esc(c.name)}</div><div class="cp num">${lvl}<small>%</small></div>
+  return `<div class="car${charging ? ' is-charging' : ''}"><div class="cn">${esc(c.name)}</div><div class="cp num">${charging ? `<span class="bolt">${BOLT}</span>` : ''}${lvl}<small>%</small></div>
     <div class="bar"><i class="${cls}" style="width:${lvl}%"></i>${c.limit > 0 && c.limit < 100 ? `<b style="left:${c.limit}%" title="Charge limit"></b>` : ''}</div>
-    <div class="cs">${charging ? BOLT : ''}${parts.length ? `<span>${esc(parts.join(' · '))}</span>` : ''}${ago}</div></div>`;
+    <div class="cs">${text}${ago}</div></div>`;
 }
 
 const money = v => v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
